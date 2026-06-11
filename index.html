@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroWeather | Live Weather Forecast</title>
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode weather-clear-day">
+  <!-- Weather Background Accents -->
+  <div class="bg-gradient-overlay"></div>
+  <div class="glass-bg-glow glow-1"></div>
+  <div class="glass-bg-glow glow-2"></div>
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner-container">
+      <div class="spinner"></div>
+      <p class="loading-text">Fetching live weather data...</p>
+    </div>
+  </div>
+  <!-- Error Modal / Notification -->
+  <div class="error-container" id="errorContainer">
+    <div class="error-card glass-panel">
+      <i data-lucide="alert-triangle" class="error-icon"></i>
+      <div class="error-message-box">
+        <h4 class="error-title">Location Error</h4>
+        <p class="error-desc" id="errorMessage">Could not fetch weather data. Please check your network or try another city.</p>
+      </div>
+      <button class="error-close-btn" id="errorCloseBtn">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+  <!-- Main App Container -->
+  <div class="app-container">
+    <!-- Header Section -->
+    <header class="app-header glass-panel">
+      <div class="brand">
+        <i data-lucide="cloud-sun" class="brand-icon"></i>
+        <h1>AeroWeather</h1>
+      </div>
+      <!-- Search and Controls -->
+      <div class="search-controls-wrapper">
+        <div class="search-container">
+          <form class="search-form" id="searchForm" autocomplete="off">
+            <i data-lucide="search" class="search-icon"></i>
+            <input 
+              type="text" 
+              id="searchInput" 
+              placeholder="Search for a city..." 
+              aria-label="Search city"
+            >
+            <button type="submit" class="search-btn-hidden" aria-hidden="true"></button>
+          </form>
+          
+          <!-- Search Suggestions / Favorites Dropdown -->
+          <div class="suggestions-dropdown glass-panel" id="suggestionsDropdown" style="display: none;">
+            <div class="dropdown-section">
+              <span class="dropdown-section-title">Suggestions</span>
+              <ul class="dropdown-list" id="suggestionsList">
+                <!-- Geocoder options populated here -->
+              </ul>
+            </div>
+            <div class="dropdown-section" id="favoritesDropdownSection">
+              <span class="dropdown-section-title">Favorite Cities</span>
+              <ul class="dropdown-list" id="favoritesList">
+                <!-- Favorites populated here -->
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn-control" id="gpsBtn" title="Use Current Location">
+            <i data-lucide="map-pin"></i>
+          </button>
+          <button class="btn-control" id="favoriteToggleBtn" title="Add to Favorites">
+            <i data-lucide="star" id="favoriteStarIcon"></i>
+          </button>
+          <div class="unit-toggle-container">
+            <button class="btn-unit active" id="unitMetric" title="Metric (°C, m/s)">°C</button>
+            <button class="btn-unit" id="unitImperial" title="Imperial (°F, mph)">°F</button>
+          </div>
+          <button class="btn-control" id="themeToggleBtn" title="Toggle Theme">
+            <i data-lucide="moon" id="themeIcon"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <!-- Dashboard Layout -->
+    <main class="dashboard-grid" id="dashboard">
+      <!-- Left Column: Current weather and hourly forecast -->
+      <div class="dashboard-column left-column">
+        
+        <!-- Current Weather Card -->
+        <section class="current-weather-card glass-panel" id="currentWeatherCard">
+          <div class="weather-meta">
+            <div class="location-box">
+              <h2 id="cityName">Loading Location...</h2>
+              <span id="currentDate">Thursday, 11 June</span>
+            </div>
+            <div class="weather-badge" id="weatherBadge">
+              <i data-lucide="refresh-cw" class="refresh-spinner"></i>
+              <span id="lastUpdatedTime">Auto-refreshing</span>
+            </div>
+          </div>
+          <div class="weather-main">
+            <div class="temp-display">
+              <span class="temp-value" id="currentTemp">--</span>
+              <span class="temp-unit" id="currentTempUnit">°C</span>
+            </div>
+            <div class="weather-visual">
+              <div class="weather-main-icon-container" id="weatherMainIcon">
+                <!-- Custom Dynamic SVGs loaded here -->
+                <i data-lucide="cloud" class="fallback-huge-icon"></i>
+              </div>
+              <span class="weather-desc" id="weatherDescription">Clear Sky</span>
+            </div>
+          </div>
+          <div class="weather-range">
+            <span class="range-item">
+              <i data-lucide="arrow-up" class="text-red"></i>
+              <span>High: <strong id="tempMax">--</strong></span>
+            </span>
+            <span class="range-divider">|</span>
+            <span class="range-item">
+              <i data-lucide="arrow-down" class="text-blue"></i>
+              <span>Low: <strong id="tempMin">--</strong></span>
+            </span>
+          </div>
+        </section>
+        <!-- Hourly Forecast Card -->
+        <section class="hourly-forecast-card glass-panel">
+          <h3 class="section-title">
+            <i data-lucide="clock"></i>
+            24-Hour Forecast
+          </h3>
+          <div class="hourly-scroll-container" id="hourlyForecastContainer">
+            <!-- Hourly items populated by JS -->
+            <div class="hourly-skeleton-loader">
+              <div class="skeleton-hour-card"></div>
+              <div class="skeleton-hour-card"></div>
+              <div class="skeleton-hour-card"></div>
+              <div class="skeleton-hour-card"></div>
+              <div class="skeleton-hour-card"></div>
+              <div class="skeleton-hour-card"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <!-- Right Column: Weather Highlights and 7-day/5-day forecast -->
+      <div class="dashboard-column right-column">
+        
+        <!-- Weather Details / Highlights Grid -->
+        <section class="weather-highlights">
+          <h3 class="section-title">
+            <i data-lucide="sliders"></i>
+            Weather Highlights
+          </h3>
+          <div class="highlights-grid">
+            <!-- Feels Like -->
+            <div class="highlight-card glass-panel">
+              <div class="card-header">
+                <span class="card-title">Feels Like</span>
+                <i data-lucide="thermometer"></i>
+              </div>
+              <div class="card-body">
+                <span class="highlight-val" id="valFeelsLike">--</span>
+              </div>
+              <div class="card-footer" id="descFeelsLike">Matches the actual temperature.</div>
+            </div>
+            <!-- Humidity -->
+            <div class="highlight-card glass-panel">
+              <div class="card-header">
+                <span class="card-title">Humidity</span>
+                <i data-lucide="droplets"></i>
+              </div>
+              <div class="card-body">
+                <span class="highlight-val" id="valHumidity">--</span>
+                <div class="progress-bar-container">
+                  <div class="progress-bar" id="barHumidity" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="card-footer" id="descHumidity">The dew point is comfort level.</div>
+            </div>
+            <!-- Wind -->
+            <div class="highlight-card glass-panel">
+              <div class="card-header">
+                <span class="card-title">Wind Speed</span>
+                <i data-lucide="wind"></i>
+              </div>
+              <div class="card-body wind-body">
+                <span class="highlight-val" id="valWind">--</span>
+                <div class="wind-direction-box">
+                  <i data-lucide="navigation" class="wind-arrow-icon" id="windArrow"></i>
+                  <span id="valWindDir">NNE</span>
+                </div>
+              </div>
+              <div class="card-footer" id="valWindGust">Gusts: --</div>
+            </div>
+            <!-- Pressure -->
+            <div class="highlight-card glass-panel">
+              <div class="card-header">
+                <span class="card-title">Pressure</span>
+                <i data-lucide="gauge"></i>
+              </div>
+              <div class="card-body">
+                <span class="highlight-val" id="valPressure">--</span>
+              </div>
+              <div class="card-footer" id="descPressure">Normal atmospheric pressure.</div>
+            </div>
+            <!-- Visibility -->
+            <div class="highlight-card glass-panel">
+              <div class="card-header">
+                <span class="card-title">Visibility</span>
+                <i data-lucide="eye"></i>
+              </div>
+              <div class="card-body">
+                <span class="highlight-val" id="valVisibility">--</span>
+              </div>
+              <div class="card-footer" id="descVisibility">Perfect visibility.</div>
+            </div>
+            <!-- Sunrise & Sunset -->
+            <div class="highlight-card glass-panel sunrise-sunset-card">
+              <div class="card-header">
+                <span class="card-title">Sunrise & Sunset</span>
+                <i data-lucide="sunset"></i>
+              </div>
+              <div class="card-body sun-times-body">
+                <div class="sun-time-item">
+                  <i data-lucide="sunrise" class="sun-icon sunrise"></i>
+                  <div class="sun-time-info">
+                    <span class="label">Sunrise</span>
+                    <span class="time" id="valSunrise">--:--</span>
+                  </div>
+                </div>
+                <div class="sun-time-item">
+                  <i data-lucide="sunset" class="sun-icon sunset"></i>
+                  <div class="sun-time-info">
+                    <span class="label">Sunset</span>
+                    <span class="time" id="valSunset">--:--</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card-footer" id="sunDaylightDuration">Daylight hours: --</div>
+            </div>
+          </div>
+        </section>
+        <!-- Daily Forecast Card -->
+        <section class="daily-forecast-card glass-panel">
+          <h3 class="section-title">
+            <i data-lucide="calendar"></i>
+            <span id="forecastTitle">7-Day Forecast</span>
+          </h3>
+          <div class="daily-list-container" id="dailyForecastContainer">
+            <!-- Daily forecast items populated by JS -->
+            <div class="daily-skeleton-loader">
+              <div class="skeleton-day-row"></div>
+              <div class="skeleton-day-row"></div>
+              <div class="skeleton-day-row"></div>
+              <div class="skeleton-day-row"></div>
+              <div class="skeleton-day-row"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Powered by OpenWeatherMap API • Crafted with AeroWeather</p>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
+
